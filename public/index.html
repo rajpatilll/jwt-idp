@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JWT Identity Provider</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-gradient: linear-gradient(135deg, #5B4FC6 0%, #7C6FDB 50%, #A69EFF 100%);
+      --accent-purple: #5B4FC6;
+      --accent-light: #A69EFF;
+      --success-green: #4CAF93;
+      --bg-main: #F8F9FD;
+      --text-dark: #1F1F2E;
+      --text-muted: #6B7280;
+      --card-bg: #FFFFFF;
+      --shadow-sm: 0 2px 8px rgba(91, 79, 198, 0.08);
+      --shadow-md: 0 8px 24px rgba(91, 79, 198, 0.12);
+      --shadow-lg: 0 16px 48px rgba(91, 79, 198, 0.16);
+    }
+
+    body {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-main);
+      color: var(--text-dark);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .hero-section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60%;
+      background: var(--primary-gradient);
+      z-index: 0;
+    }
+
+    .hero-bg::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100px;
+      background: linear-gradient(to bottom, transparent, var(--bg-main));
+    }
+
+    .navbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2rem 5%;
+      color: white;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .nav-link {
+      color: rgba(255, 255, 255, 0.9);
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+    }
+
+    .nav-link:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+    }
+
+    .btn-admin {
+      background: white;
+      color: var(--accent-purple);
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-admin:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 0 5%;
+      text-align: center;
+      margin-top: -4rem;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 0.5rem 1.25rem;
+      border-radius: 50px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.05em;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    h1 {
+      font-size: 4rem;
+      font-weight: 800;
+      color: white;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .hero-subtitle {
+      font-size: 1.25rem;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 600px;
+      margin-bottom: 3rem;
+      font-weight: 400;
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: white;
+      color: var(--accent-purple);
+      padding: 1rem 2.5rem;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.125rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 1rem 2.5rem;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1.125rem;
+      transition: all 0.3s ease;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .stats-section {
+      position: relative;
+      z-index: 10;
+      max-width: 1200px;
+      margin: -6rem auto 4rem;
+      padding: 0 2rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 2rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 1.5rem;
+      background: var(--primary-gradient);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+    }
+
+    .stat-number {
+      font-size: 3rem;
+      font-weight: 800;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    .features-section {
+      max-width: 1200px;
+      margin: 6rem auto;
+      padding: 0 2rem;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+
+    .section-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .section-subtitle {
+      font-size: 1.125rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+    }
+
+    .feature-card {
+      background: var(--card-bg);
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent-light);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .feature-icon {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, #5B4FC6 0%, #A69EFF 100%);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .feature-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--text-dark);
+    }
+
+    .feature-description {
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .endpoint-section {
+      max-width: 900px;
+      margin: 6rem auto;
+      padding: 0 2rem;
+    }
+
+    .endpoint-card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--accent-purple);
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .endpoint-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateX(4px);
+    }
+
+    .endpoint-method {
+      background: var(--primary-gradient);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.875rem;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .endpoint-info {
+      flex: 1;
+    }
+
+    .endpoint-path {
+      font-family: 'Courier New', monospace;
+      font-weight: 600;
+      color: var(--accent-purple);
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .endpoint-desc {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    footer {
+      background: var(--text-dark);
+      color: rgba(255, 255, 255, 0.8);
+      text-align: center;
+      padding: 3rem 2rem;
+      margin-top: 6rem;
+    }
+
+    footer p {
+      margin-bottom: 0.5rem;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(76, 175, 147, 0.1);
+      color: var(--success-green);
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--success-green);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2.5rem;
+      }
+
+      .hero-subtitle {
+        font-size: 1.125rem;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="hero-section">
+    <div class="hero-bg"></div>
+    
+    <nav class="navbar">
+      <div class="logo">
+        <div class="logo-icon">🔐</div>
+        <span>JWT IdP</span>
+      </div>
+      <div class="nav-links">
+        <a href="#features" class="nav-link">Features</a>
+        <a href="#endpoints" class="nav-link">API</a>
+        <a href="/admin" class="btn-admin">Admin Dashboard</a>
+      </div>
+    </nav>
+
+    <div class="hero-content">
+      <div class="hero-badge">SECURE AUTHENTICATION</div>
+      <h1>JWT Identity Provider</h1>
+      <p class="hero-subtitle">
+        Modern authentication infrastructure for SAML SSO via miniOrange broker.
+        Secure, scalable, and ready to deploy.
+      </p>
+      <div class="cta-buttons">
+        <a href="/admin" class="btn-primary">
+          <span>Get Started</span>
+          <span>→</span>
+        </a>
+        <a href="#features" class="btn-secondary">Learn More</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="clientCount">0</div>
+        <div class="stat-label">Active Clients</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="userCount">0</div>
+        <div class="stat-label">Registered Users</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">
+          <div class="status-indicator">
+            <div class="status-dot"></div>
+            <span>Operational</span>
+          </div>
+        </div>
+        <div class="stat-label">System Status</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="features-section" id="features">
+    <div class="section-header">
+      <h2 class="section-title">Powerful Features</h2>
+      <p class="section-subtitle">
+        Everything you need for enterprise-grade JWT authentication
+      </p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3 class="feature-title">Secure by Default</h3>
+        <p class="feature-description">
+          RSA-256 and HS-256 algorithms supported with automatic key generation
+          and secure token signing.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3 class="feature-title">Fast Integration</h3>
+        <p class="feature-description">
+          Simple REST API with automatic configuration for miniOrange JWT IdP
+          integration.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3 class="feature-title">Admin Dashboard</h3>
+        <p class="feature-description">
+          Intuitive interface to manage clients, credentials, and authentication
+          flows.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3 class="feature-title">JWKS Support</h3>
+        <p class="feature-description">
+          Built-in JWKS endpoint for seamless public key distribution and
+          verification.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3 class="feature-title">Flexible Claims</h3>
+        <p class="feature-description">
+          Customizable JWT claims with support for standard OIDC attributes.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <h3 class="feature-title">State Management</h3>
+        <p class="feature-description">
+          Built-in state validation and CSRF protection for secure OAuth flows.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint-section" id="endpoints">
+    <div class="section-header">
+      <h2 class="section-title">API Endpoints</h2>
+      <p class="section-subtitle">
+        RESTful API for authentication and client management
+      </p>
+    </div>
+
+    <div class="endpoint-card">
+      <div class="endpoint-method">GET</div>
+      <div class="endpoint-info">
+        <div class="endpoint-path">/admin</div>
+        <div class="endpoint-desc">Admin dashboard for managing clients and credentials</div>
+      </div>
+    </div>
+
+    <div class="endpoint-card">
+      <div class="endpoint-method">GET</div>
+      <div class="endpoint-info">
+        <div class="endpoint-path">/login</div>
+        <div class="endpoint-desc">User authentication and JWT token issuance</div>
+      </div>
+    </div>
+
+    <div class="endpoint-card">
+      <div class="endpoint-method">GET</div>
+      <div class="endpoint-info">
+        <div class="endpoint-path">/.well-known/jwks.json</div>
+        <div class="endpoint-desc">Public key endpoint for JWT verification</div>
+      </div>
+    </div>
+
+    <div class="endpoint-card">
+      <div class="endpoint-method">POST</div>
+      <div class="endpoint-info">
+        <div class="endpoint-path">/api/clients</div>
+        <div class="endpoint-desc">Create new client application</div>
+      </div>
+    </div>
+
+    <div class="endpoint-card">
+      <div class="endpoint-method">GET</div>
+      <div class="endpoint-info">
+        <div class="endpoint-path">/api/metadata/:client_id</div>
+        <div class="endpoint-desc">Get IDP metadata for miniOrange configuration</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p><strong>JWT Identity Provider</strong></p>
+    <p>Secure authentication infrastructure powered by Node.js and Express</p>
+    <p style="margin-top: 1rem; opacity: 0.6;">Default admin credentials: admin / admin123</p>
+  </footer>
+
+  <script>
+    // Fetch and display stats
+    async function loadStats() {
+      try {
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+        
+        document.getElementById('clientCount').textContent = data.clients;
+        document.getElementById('userCount').textContent = data.users;
+      } catch (error) {
+        console.error('Failed to load stats:', error);
+      }
+    }
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Load stats on page load
+    loadStats();
+  </script>
+</body>
+</html>
